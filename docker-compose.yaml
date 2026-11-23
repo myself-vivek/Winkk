@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:latest
+    container_name: postgresDB
+    environment:
+      POSTGRES_DB: e2eeDev
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: 1234567890
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+  valkey:
+    image: valkey/valkey:latest
+    container_name: valkey
+    ports:
+      - "6378:6379"
+    volumes:
+      - valkey_data:/data
+
+
+
+volumes:
+  postgres_data:
+  valkey_data:
