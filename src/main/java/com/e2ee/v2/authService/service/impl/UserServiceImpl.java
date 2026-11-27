@@ -1,6 +1,8 @@
 package com.e2ee.v2.authService.service.impl;
 
+import com.e2ee.v2.authService.dto.request.AccountCreationRequest;
 import com.e2ee.v2.authService.dto.request.UsernameCheckRequest;
+import com.e2ee.v2.authService.dto.response.AccountCreationResponse;
 import com.e2ee.v2.authService.dto.response.UserNameResponse;
 import com.e2ee.v2.authService.repository.UserRepository;
 import com.e2ee.v2.authService.service.UserService;
@@ -43,5 +45,12 @@ public class UserServiceImpl implements UserService {
         }
 
         return new UserNameResponse(true, token);
+    }
+
+    @Override
+    public AccountCreationResponse createAccount(AccountCreationRequest accountCreationRequest) {
+
+
+        return null;
     }
 }

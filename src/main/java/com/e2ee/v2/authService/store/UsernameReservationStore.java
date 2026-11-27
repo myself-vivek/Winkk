@@ -4,7 +4,6 @@ import com.e2ee.v2.common.enums.redisKeys.UsernameKey;
 import io.valkey.springframework.data.valkey.core.StringValkeyTemplate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Duration;
 
