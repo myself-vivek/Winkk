@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @Data
 public class ApiResponse <T>{
 
-    @JsonFormat(pattern = "hh:mm:ss dd-MM-yyyy")
+    @JsonFormat(pattern = "HH:mm:ss dd-MM-yyyy")
     LocalDateTime timestamp;
 
     private T data;
@@ -20,13 +20,16 @@ public class ApiResponse <T>{
         this.timestamp = LocalDateTime.now();
     }
 
-    public ApiResponse(T data){
+    public ApiResponse(T data, ApiError apiError){
         this();
         this.data = data;
+        this.apiError = apiError;
+    }
+    public static <T> ApiResponse<T> success(T data) {
+        return new ApiResponse<>(data, null);
     }
 
-    public ApiResponse(ApiError apiError){
-        this();
-        this.apiError = apiError;
+    public static <T> ApiResponse<T> failure(ApiError error) {
+        return new ApiResponse<>(null, error);
     }
 }

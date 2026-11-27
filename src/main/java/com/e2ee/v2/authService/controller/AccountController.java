@@ -31,7 +31,7 @@ public class AccountController {
     @PostMapping("/create-account")
     public ResponseEntity<AccountCreationResponse>
     createAccount(@Valid @RequestBody AccountCreationRequest accountCreationRequest) {
-        return null;
+        return ResponseEntity.ok(userService.createAccount(accountCreationRequest));
     }
 
     @PostMapping("/login")

@@ -1,15 +1,17 @@
 package com.e2ee.v2.authService.dto.request;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.*;
 
 public record AccountCreationRequest(
         @NotNull
         String reservationId,
         @Email(message = "Not a valid Email")
         String email,
-        @NotBlank
+        @Pattern(
+                regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$",
+                message = "Password must contain at least 8 characters, one uppercase, one lowercase, one digit and one special character"
+        )
+        @Max(value = 30, message = "Way too big password")
         String password
 ) {
 }

@@ -32,29 +32,28 @@ public class Users extends BaseEntity {
     @Column(nullable = false, unique = true)
     private String username;
 
-    @Column(nullable = false, unique = true)
-    private String usernameNormalized;
-
-    @Column(nullable = false)
     private String firstName;
 
     private String lastName;
 
     private String userBio;
 
-    @Column(nullable = false)
+
     private String profilePictureKey;
 
     @Enumerated(EnumType.STRING)
     @Builder.Default
+    @Column(nullable = false)
     private AccountStatus accountStatus = AccountStatus.PENDING;
 
     @Enumerated(EnumType.STRING)
     @Builder.Default
+    @Column(nullable = false)
     private OnboardingStatus onboardingStatus = OnboardingStatus.NOT_STARTED;
 
     @Enumerated(EnumType.STRING)
     @Builder.Default
+    @Column(nullable = false)
     private OnboardingStep onboardingStep = OnboardingStep.PROFILE_SETUP;
 
     @Enumerated(EnumType.STRING)
