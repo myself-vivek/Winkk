@@ -1,9 +1,7 @@
 package com.e2ee.winkk.common.advice;
 
 import com.e2ee.winkk.common.dto.api.ApiResponse;
-import com.e2ee.winkk.common.dto.exception.ApiError;
-import com.e2ee.winkk.common.dto.exception.EmailAlreadyExistsException;
-import com.e2ee.winkk.common.dto.exception.ResourceNotFoundException;
+import com.e2ee.winkk.common.dto.exception.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -57,6 +55,26 @@ public class GlobalExceptionHandler {
                 .fieldErrors(fieldErrors)
                 .build();
 
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.failure(apiError));
+    }
+
+    @ExceptionHandler(value = InvalidDeviceKeyException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidDeviceKeyException(InvalidDeviceKeyException ex){
+        ApiError apiError = ApiError.builder()
+                .errorCode("INVALID_DEVICE_KEY")
+                .errorMessage(ex.getMessage())
+                .httpStatus(HttpStatus.BAD_REQUEST.value())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.failure(apiError));
+    }
+
+    @ExceptionHandler(value = DeviceAlreadyExits.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidDeviceException(DeviceAlreadyExits ex){
+        ApiError apiError = ApiError.builder()
+                .errorCode("DEVICE_ALREADY_EXITS")
+                .errorMessage(ex.getMessage())
+                .httpStatus(HttpStatus.BAD_REQUEST.value())
+                .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.failure(apiError));
     }
 

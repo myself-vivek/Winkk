@@ -20,3 +20,11 @@ spring:
 
 Jwt:
   master-key: ${JWT_MASTER_KEY}
+
+app:
+  profile:
+    prod: false
+
+server:
+  servlet:
+    context-path: "/v1"

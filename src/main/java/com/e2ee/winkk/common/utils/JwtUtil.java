@@ -18,6 +18,9 @@ import java.util.UUID;
 @Component
 public class JwtUtil {
 
+    private static final long ACCESS_TOKEN_TTL_SECONDS = 60;
+    private static final long REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 180;
+
     @Value("${Jwt.master-key}")
     private String masterKey;
 
@@ -25,22 +28,36 @@ public class JwtUtil {
         return Keys.hmacShaKeyFor(masterKey.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateAccessToken(Users user){
+
+    public long getAccessTokenExpirationSeconds() {
+        return ACCESS_TOKEN_TTL_SECONDS;
+    }
+
+    public long getRefreshTokenExpirationSeconds() {
+        return REFRESH_TOKEN_TTL_SECONDS;
+    }
+
+    public String generateAccessToken(Users user, UUID deviceId, UUID sessionId){
+        Instant now = Instant.now();
         return Jwts.builder()
                 .subject(user.getId().toString())
-                .claim("email", user.getEmail())
+                .claim("deviceID", deviceId.toString())
                 .claim("username", user.getUsername())
-                .issuedAt(new Date())
-                .expiration(Date.from(Instant.now().plus(1, ChronoUnit.MINUTES)))
+                .claim("sid", sessionId.toString())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(ACCESS_TOKEN_TTL_SECONDS)))
                 .signWith(secretKey())
                 .compact();
     }
 
-    public String generateRefreshToken(Users user){
+    public String generateRefreshToken(Users user,  UUID deviceId,  UUID sessionId){
+        Instant now = Instant.now();
         return Jwts.builder()
                 .subject(user.getId().toString())
-                .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * 30 * 6))
+                .claim("deviceID", deviceId.toString())
+                .claim("sid",  sessionId.toString())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(REFRESH_TOKEN_TTL_SECONDS)))
                 .signWith(secretKey())
                 .compact();
     }
