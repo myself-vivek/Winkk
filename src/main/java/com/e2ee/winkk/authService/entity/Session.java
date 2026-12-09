@@ -31,6 +31,7 @@ public class Session extends BaseEntity {
     private String hashedRefreshToken;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "device_id", nullable = false)
     private Device device;
 
     @Column(nullable = false)
@@ -47,13 +48,12 @@ public class Session extends BaseEntity {
 
     @Column(nullable = false)
     @Builder.Default
-    Boolean isActive = true;
+    private boolean isActive = true;
 
     LocalDateTime lastActiveTime;
 
     @Column(nullable = false)
-    @Builder.Default
-    LocalDateTime expiryTime = LocalDateTime.now().plusMonths(6);
+    LocalDateTime expiryTime;
 
     LocalDateTime revokedTime;
 
