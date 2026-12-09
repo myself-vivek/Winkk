@@ -14,5 +14,5 @@ import java.util.UUID;
 @RequestScope(proxyMode = ScopedProxyMode.TARGET_CLASS)
 public class UserContext {
 
-    UUID userId;
+    private UUID userId;
 }

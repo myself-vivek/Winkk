@@ -2,7 +2,7 @@ package com.e2ee.winkk.common.utils;
 
 import com.e2ee.winkk.authService.entity.Users;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.UUID;
 
@@ -41,9 +40,11 @@ public class JwtUtil {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(user.getId().toString())
+                .id(UUID.randomUUID().toString())
                 .claim("deviceID", deviceId.toString())
                 .claim("username", user.getUsername())
                 .claim("sid", sessionId.toString())
+                .claim("token_type", "access")
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(ACCESS_TOKEN_TTL_SECONDS)))
                 .signWith(secretKey())
@@ -54,8 +55,10 @@ public class JwtUtil {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(user.getId().toString())
+                .id(UUID.randomUUID().toString())
                 .claim("deviceID", deviceId.toString())
                 .claim("sid",  sessionId.toString())
+                .claim("token_type", "refresh")
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(REFRESH_TOKEN_TTL_SECONDS)))
                 .signWith(secretKey())
@@ -66,7 +69,7 @@ public class JwtUtil {
         Claims claims = Jwts.parser()
                 .verifyWith(secretKey())
                 .build()
-                .parseEncryptedClaims(token)
+                .parseSignedClaims(token)
                 .getPayload();
 
         return UUID.fromString(claims.getSubject());
@@ -79,7 +82,7 @@ public class JwtUtil {
                     .build()
                     .parseSignedClaims(token);
             return true;
-        } catch (ExpiredJwtException e){
+        } catch (JwtException | IllegalArgumentException e){
             return false;
         }
     }

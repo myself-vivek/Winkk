@@ -82,6 +82,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             } catch (Exception e) {
                 SecurityContextHolder.clearContext();
                 handlerExceptionResolver.resolveException(request, response, null, e);
+                return;
             }
         }
         filterChain.doFilter(request, response);

@@ -17,6 +17,9 @@ import java.util.UUID;
 @Builder
 public class Session extends BaseEntity {
 
+    @Version
+    private Long version;
+
     @Id
     private UUID id;
 

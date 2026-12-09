@@ -1,5 +1,6 @@
 package com.e2ee.winkk.authService.service.impl;
 
+import com.e2ee.winkk.authService.dto.internal.AccountCreationResult;
 import com.e2ee.winkk.authService.dto.request.AccountCreationRequest;
 import com.e2ee.winkk.authService.dto.request.UsernameCheckRequest;
 import com.e2ee.winkk.authService.dto.response.AccountCreationResponse;
@@ -14,20 +15,16 @@ import com.e2ee.winkk.common.dto.exception.ResourceNotFoundException;
 import com.e2ee.winkk.common.enums.OnboardingStatus;
 import com.e2ee.winkk.common.enums.OnboardingStep;
 import com.e2ee.winkk.common.enums.Provider;
-import com.e2ee.winkk.common.utils.CookieUtil;
 import com.e2ee.winkk.common.utils.JwtUtil;
+import com.e2ee.winkk.common.utils.TokenHasher;
 import com.e2ee.winkk.deviceService.service.DeviceService;
-import jakarta.servlet.http.HttpServletResponse;
+import com.e2ee.winkk.deviceService.service.DeviceSignupSignatureVerifier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -41,8 +38,9 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final DeviceService  deviceService;
-    private final CookieUtil cookieUtil;
     private final SessionService sessionService;
+    private final TokenHasher tokenHasher;
+    private final DeviceSignupSignatureVerifier verifier;
 
     @Override
     @Transactional(readOnly = true)
@@ -70,26 +68,35 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public AccountCreationResponse createAccount(AccountCreationRequest accountCreationRequest,
-                                                 String userAgent,
-                                                 HttpServletResponse response) {
+    public AccountCreationResult createAccount(AccountCreationRequest accountCreationRequest,
+                                                 String userAgent) {
 
-        if (userRepository.existsByEmail(accountCreationRequest.email())) {
+
+        verifier.verify(
+                accountCreationRequest.reservationId(),
+                accountCreationRequest.deviceRequest().identityPublicKey(),
+                accountCreationRequest.deviceRequest().signupSignature()
+        );
+
+
+        String email = accountCreationRequest.email().trim().toLowerCase(Locale.ROOT);
+
+        if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyExistsException();
         }
 
         String userName = store.getUsernameFromReservation(accountCreationRequest.reservationId());
 
         if(userName == null || userRepository.existsByUsername(userName)) {
-            log.error("Username {} already exists or reservationId expired {}",
-                    accountCreationRequest.reservationId(), userName);
+            log.error("Username {} already exists or reservationId expired. ReservationId: {}",
+                    userName, accountCreationRequest.reservationId());
 
             throw new ResourceNotFoundException("Username", accountCreationRequest.reservationId());
         }
 
         Users user = Users.builder()
                 .username(userName)
-                .email(accountCreationRequest.email())
+                .email(email)
                 .hashedPassword(passwordEncoder.encode(accountCreationRequest.password()))
                 .onboardingStatus(OnboardingStatus.IN_PROGRESS)
                 .onboardingStep(OnboardingStep.ACCOUNT_SETUP)
@@ -113,32 +120,23 @@ public class UserServiceImpl implements UserService {
                 sessionId,
                 user,
                 deviceId,
-                sha256Hex(refreshToken),
+                tokenHasher.sha256Hex(refreshToken),
                 accountCreationRequest.sessionInfoRequest(),
                 userAgent
-        );
-
-        cookieUtil.setAuthCookie(response,
-                accessToken,
-                refreshToken,
-                jwtUtil.getAccessTokenExpirationSeconds(),
-                jwtUtil.getRefreshTokenExpirationSeconds()
         );
 
         store.deleteReservationKey(accountCreationRequest.reservationId());
 
         log.debug("Account created successfully ReservationId = {}", accountCreationRequest.reservationId());
 
-        return new AccountCreationResponse(
-                user.getId().toString(),OnboardingStep.PROFILE_SETUP,false
+        return new AccountCreationResult(
+                new AccountCreationResponse(
+                        user.getId().toString(),
+                        OnboardingStep.PROFILE_SETUP,
+                        false
+                ),
+                accessToken,
+                refreshToken
         );
-    }
-
-    private static String sha256Hex(String token) {
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256")
-                    .digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(d);
-        } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 }
