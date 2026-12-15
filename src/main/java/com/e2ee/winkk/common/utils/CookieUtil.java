@@ -39,13 +39,13 @@ public class CookieUtil {
                 .from(REFRESH_TOKEN, refreshToken)
                 .httpOnly(true)
                 .secure(SECURE_PRODUCTION)
-                .path("/account")
+                .path("/v1/account")
                 .sameSite(SAME_SITE)
                 .maxAge(Duration.ofSeconds(refreshTokenExpiration))
                 .build();
 
-        response.addHeader(ACCESS_TOKEN, accessCookie.toString());
-        response.addHeader(REFRESH_TOKEN, refreshCookie.toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, accessCookie.toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
     }
 
     public void clearAuthCookie(HttpServletResponse response){
