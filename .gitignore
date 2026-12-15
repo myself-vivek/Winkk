@@ -32,3 +32,6 @@ build/
 ### VS Code ###
 .vscode/
 docker-compose.yaml
+
+nginx/certs/
+browser-testing/node_modules
