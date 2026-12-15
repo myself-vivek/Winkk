@@ -43,6 +43,10 @@ public class Device extends BaseEntity {
     @Builder.Default
     private Instant lastSeenAt =  Instant.now();
 
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean revoked = false;
+
     private Instant revokedAt;
 
 }

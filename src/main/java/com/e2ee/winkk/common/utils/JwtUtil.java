@@ -86,4 +86,36 @@ public class JwtUtil {
             return false;
         }
     }
+
+    public UUID getSessionId(String token){
+        Claims claims = Jwts.parser()
+                .verifyWith(secretKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+        return UUID.fromString(claims.get("sid").toString());
+    }
+
+    public UUID getDeviceId(String token){
+        Claims claims = Jwts.parser()
+                .verifyWith(secretKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+        return UUID.fromString(claims.get("deviceID").toString());
+    }
+
+    public boolean isAccessToken(String token){
+        try{
+            Claims claims = Jwts.parser()
+                    .verifyWith(secretKey())
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+
+            return "access".equals(claims.get("token_type"));
+        } catch (JwtException | IllegalArgumentException e){
+            return false;
+        }
+    }
 }

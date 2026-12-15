@@ -87,4 +87,16 @@ public class SessionServiceImpl implements SessionService {
 
         return session.getId();
     }
+
+    @Override
+    public boolean isSessionValid(UUID sessionId, UUID userId, UUID deviceId) {
+        return sessionRepository.findByIdAndUser_IdAndIsActiveTrueAndExpiryTimeAfter(
+                sessionId,
+                userId,
+                LocalDateTime.now()
+        ).filter(session -> session.getDevice().getId().equals(deviceId))
+                .filter(session -> session.getRevokedTime() == null)
+                .filter(session -> !session.getDevice().isRevoked())
+                .isPresent();
+    }
 }

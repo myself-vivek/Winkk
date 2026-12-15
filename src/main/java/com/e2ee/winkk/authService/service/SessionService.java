@@ -12,4 +12,6 @@ public interface SessionService {
                               String hashedRefreshToken,
                               SessionInfoRequest sessionInfoRequest,
                               String userAgent);
+
+    boolean isSessionValid(UUID sessionId, UUID userId, UUID deviceId);
 }
