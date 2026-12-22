@@ -10,6 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.UUID;
 
@@ -41,7 +42,7 @@ public class ProfilePictureServiceImpl implements ProfilePictureService {
 
         if (file.getSize() > MAX_FILE_SIZE) {
             throw new IllegalArgumentException(
-                    "Profile picture cannot exceed 5 MB"
+                    "Profile picture cannot exceed 10 MB"
             );
         }
 
@@ -76,7 +77,7 @@ public class ProfilePictureServiceImpl implements ProfilePictureService {
 
             return key;
         } catch (IOException e){
-            throw new IllegalStateException(
+            throw new UncheckedIOException(
                     "Unable to read profile picture",
                     e
             );

@@ -53,10 +53,6 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     private void validateProfilePicture(UUID userId, String profilePictureKey){
-        if(profilePictureKey == null || profilePictureKey.isBlank()){
-            return;
-        }
-
 
         if (DEFAULT_PROFILE_PICTURE_KEY.equals(profilePictureKey)) {
 
