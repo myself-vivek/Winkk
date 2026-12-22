@@ -1,5 +1,8 @@
 package com.e2ee.winkk.realtimeGateway.handler;
 
+import com.e2ee.winkk.realtimeGateway.message.dto.request.WebSocketRequest;
+import com.e2ee.winkk.realtimeGateway.message.dto.response.WebSocketResponse;
+import com.e2ee.winkk.realtimeGateway.router.MessageRouter;
 import com.e2ee.winkk.realtimeGateway.session.ConnectionManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -7,6 +10,7 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
 
@@ -15,6 +19,8 @@ import java.util.UUID;
 public class RealtimeWebSocketHandler  extends TextWebSocketHandler {
 
     private final ConnectionManager connectionManager;
+    private final ObjectMapper objectMapper;
+    private final MessageRouter  messageRouter;
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
@@ -27,9 +33,15 @@ public class RealtimeWebSocketHandler  extends TextWebSocketHandler {
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
 
-        // temp echo
+        WebSocketRequest request = objectMapper.readValue(
+                message.getPayload(),
+                WebSocketRequest.class
+        );
+
+        WebSocketResponse response = messageRouter.route(session, request);
+
         session.sendMessage(
-                new TextMessage("Received: "+message.getPayload())
+                new TextMessage(objectMapper.writeValueAsString(response))
         );
     }
 

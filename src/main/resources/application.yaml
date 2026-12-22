@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 15MB
   application:
     name: v2
   datasource:
@@ -36,3 +40,14 @@ app:
 server:
   servlet:
     context-path: "/v1"
+
+logging:
+  level:
+    com.e2ee.winkk.realtimeGateway: DEBUG
+
+    org.apache.coyote.http11.Http11Processor: DEBUG
+
+    org.springframework.web.socket: TRACE
+    org.springframework.web.socket.server: DEBUG
+
+    org.springframework.security: DEBUG

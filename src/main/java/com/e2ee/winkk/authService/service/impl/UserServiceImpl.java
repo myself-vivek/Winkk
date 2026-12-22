@@ -99,7 +99,7 @@ public class UserServiceImpl implements UserService {
                 .email(email)
                 .hashedPassword(passwordEncoder.encode(accountCreationRequest.password()))
                 .onboardingStatus(OnboardingStatus.IN_PROGRESS)
-                .onboardingStep(OnboardingStep.ACCOUNT_SETUP)
+                .onboardingStep(OnboardingStep.PROFILE_SETUP)
                 .provider(Provider.LOCAL)
                 .build();
 

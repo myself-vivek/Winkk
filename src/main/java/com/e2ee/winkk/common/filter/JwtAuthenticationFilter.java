@@ -34,7 +34,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final UserContext  userContext;
 
-    private static final String ACCESS_TOKEN_COOKIE = "accessToken";
+    private static final String ACCESS_TOKEN_COOKIE = "access_token";
 
     private String extractTokenFromCookie(HttpServletRequest request) {
 

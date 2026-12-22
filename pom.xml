@@ -92,7 +92,15 @@
 			<artifactId>spring-boot-starter-data-valkey</artifactId>
 			<version>2.0.1</version>
 		</dependency>
-		<dependency>
+
+        <!-- used of image validation-->
+        <dependency>
+            <groupId>org.apache.tika</groupId>
+            <artifactId>tika-core</artifactId>
+            <version>4.3.0</version>
+        </dependency>
+
+        <dependency>
 			<groupId>io.valkey</groupId>
 			<artifactId>valkey-glide</artifactId>
 			<version>2.5.3</version>

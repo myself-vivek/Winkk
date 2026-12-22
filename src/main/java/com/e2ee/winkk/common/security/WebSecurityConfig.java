@@ -17,7 +17,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 @RequiredArgsConstructor
 public class WebSecurityConfig {
-    private static final String[] PUBLIC_ROUTES = {"/account/**"};
+    private static final String[] PUBLIC_ROUTES = {"/account/**", "/ws"};
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 

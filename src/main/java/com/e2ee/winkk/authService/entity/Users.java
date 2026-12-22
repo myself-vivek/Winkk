@@ -26,6 +26,9 @@ import java.util.UUID;
 @Builder
 public class Users extends BaseEntity implements UserDetails {
 
+    public static final String DEFAULT_PROFILE_PICTURE_KEY =
+            "profile/default/copy-of-default-avatar.webp";
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -44,8 +47,8 @@ public class Users extends BaseEntity implements UserDetails {
 
     private String userBio;
 
-
-    private String profilePictureKey;
+    @Builder.Default
+    private String profilePictureKey =  DEFAULT_PROFILE_PICTURE_KEY;
 
     @Enumerated(EnumType.STRING)
     @Builder.Default

@@ -89,6 +89,7 @@ public class SessionServiceImpl implements SessionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean isSessionValid(UUID sessionId, UUID userId, UUID deviceId) {
         return sessionRepository.findByIdAndUser_IdAndIsActiveTrueAndExpiryTimeAfter(
                 sessionId,
