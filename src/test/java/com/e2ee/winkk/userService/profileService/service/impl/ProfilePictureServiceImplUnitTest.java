@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class ProfilePictureServiceImplTest {
+class ProfilePictureServiceImplUnitTest {
 
     @Mock
     private S3StorageService s3StorageService;

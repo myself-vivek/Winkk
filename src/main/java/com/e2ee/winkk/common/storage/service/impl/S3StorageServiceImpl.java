@@ -34,9 +34,9 @@ public class S3StorageServiceImpl implements S3StorageService {
                         request.key() == null || request.key().isBlank() ||
                         request.inputStream() == null ||
                         request.contentLength() < 0 ||
+                        request.contentType() == null ||
                         request.contentType().isBlank()
         ){
-            assert request != null;
             log.error("Invalid request {}", request);
             throw  new IllegalArgumentException("Invalid upload request");
         }

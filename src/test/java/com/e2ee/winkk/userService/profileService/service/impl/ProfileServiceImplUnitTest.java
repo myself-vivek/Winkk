@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class ProfileServiceImplTest {
+class ProfileServiceImplUnitTest {
 
     @Mock
     private UserRepository userRepository;
