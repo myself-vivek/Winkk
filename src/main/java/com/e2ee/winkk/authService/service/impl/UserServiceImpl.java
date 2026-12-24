@@ -95,7 +95,7 @@ public class UserServiceImpl implements UserService {
         }
 
         Users user = Users.builder()
-                .username(userName)
+                .username("@"+userName)
                 .email(email)
                 .hashedPassword(passwordEncoder.encode(accountCreationRequest.password()))
                 .onboardingStatus(OnboardingStatus.IN_PROGRESS)

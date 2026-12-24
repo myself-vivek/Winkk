@@ -65,6 +65,8 @@ public class SessionServiceImpl implements SessionService {
         String osVersion = pick(ua == null ? null : ua.os.major,
                 sessionInfoRequest == null ? null : sessionInfoRequest.osVersion());
 
+        LocalDateTime now = LocalDateTime.now();
+
         Session session = Session.builder()
                 .id(sessionId)
                 .user(user)
@@ -74,9 +76,12 @@ public class SessionServiceImpl implements SessionService {
                 .browserVersion(browserVersion)
                 .osName(osName)
                 .osVersion(osVersion)
-                .lastActiveTime(LocalDateTime.now())
+                .activeTabId(
+                        sessionInfoRequest == null ? null : sessionInfoRequest.activeTabId()
+                )
+                .lastActiveTime(now)
                 .expiryTime(
-                        LocalDateTime.now().plusSeconds(jwtUtil.getRefreshTokenExpirationSeconds())
+                        now.plusSeconds(jwtUtil.getRefreshTokenExpirationSeconds())
                 )
                 .build();
 
