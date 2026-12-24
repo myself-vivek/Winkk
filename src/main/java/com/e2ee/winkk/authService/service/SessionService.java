@@ -14,4 +14,10 @@ public interface SessionService {
                               String userAgent);
 
     boolean isSessionValid(UUID sessionId, UUID userId, UUID deviceId);
+
+    boolean rotateRefreshToken(UUID sessionId,
+                               UUID userId,
+                               UUID deviceId,
+                               String currentRefreshTokenHash,
+                               String newRefreshToken);
 }

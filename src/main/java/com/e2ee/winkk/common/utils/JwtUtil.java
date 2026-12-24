@@ -118,4 +118,18 @@ public class JwtUtil {
             return false;
         }
     }
+
+    public boolean isRefreshToken(String token){
+        try{
+            Claims claims = Jwts.parser()
+                    .verifyWith(secretKey())
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+
+            return "refresh".equals(claims.get("token_type"));
+        } catch (JwtException | IllegalArgumentException e){
+            return false;
+        }
+    }
 }

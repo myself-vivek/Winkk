@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import ua_parser.Client;
 import ua_parser.Parser;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -104,5 +106,71 @@ public class SessionServiceImpl implements SessionService {
                 .filter(session -> session.getRevokedTime() == null)
                 .filter(session -> !session.getDevice().isRevoked())
                 .isPresent();
+    }
+
+    @Override
+    @Transactional
+    public boolean rotateRefreshToken(UUID sessionId,
+                                      UUID userId,
+                                      UUID deviceId,
+                                      String currentRefreshTokenHash,
+                                      String newRefreshToken) {
+
+        if(
+                sessionId == null ||
+                        userId == null ||
+                        deviceId == null ||
+                        currentRefreshTokenHash == null ||
+                        currentRefreshTokenHash.isBlank() ||
+                        newRefreshToken == null||
+                        newRefreshToken.isBlank()){
+            return false;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        Session session = sessionRepository
+                .findByIdAndUser_IdAndIsActiveTrueAndExpiryTimeAfter(
+                        sessionId,
+                        userId,
+                        now
+                ).orElse(null);
+
+        if(session == null){
+            return false;
+        }
+
+        if(!deviceId.equals(session.getDevice().getId())){
+            return false;
+        }
+
+        if(session.getRevokedTime() != null || session.getDevice().isRevoked()){
+            return false;
+        }
+
+        String storedHash = session.getHashedRefreshToken();
+
+        if(
+                storedHash == null ||
+                        !MessageDigest.isEqual(
+                                storedHash.getBytes(StandardCharsets.UTF_8),
+                                currentRefreshTokenHash.getBytes(StandardCharsets.UTF_8)
+                        )
+        ){
+            return false;
+        }
+
+        session.setHashedRefreshToken(newRefreshToken);
+
+        session.setLastActiveTime(now);
+        session.setExpiryTime(now.plusSeconds(jwtUtil.getRefreshTokenExpirationSeconds()));
+
+        sessionRepository.save(session);
+
+        log.debug(
+                "Refresh token rotated successfully for sessionId={}",
+                sessionId
+        );
+        return true;
     }
 }

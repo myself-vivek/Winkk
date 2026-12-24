@@ -1,12 +1,14 @@
 package com.e2ee.winkk.authService.controller;
 
 import com.e2ee.winkk.authService.dto.internal.AccountCreationResult;
+import com.e2ee.winkk.authService.dto.internal.RefreshTokenResult;
 import com.e2ee.winkk.authService.dto.request.AccountCreationRequest;
 import com.e2ee.winkk.authService.dto.request.LoginRequest;
 import com.e2ee.winkk.authService.dto.request.UsernameCheckRequest;
 import com.e2ee.winkk.authService.dto.response.AccountCreationResponse;
 import com.e2ee.winkk.authService.dto.response.LoginResponse;
 import com.e2ee.winkk.authService.dto.response.UserNameResponse;
+import com.e2ee.winkk.authService.service.AuthService;
 import com.e2ee.winkk.authService.service.UserService;
 import com.e2ee.winkk.common.utils.CookieUtil;
 import com.e2ee.winkk.common.utils.JwtUtil;
@@ -26,6 +28,7 @@ public class AccountController {
     private final UserService userService;
     private final CookieUtil cookieUtil;
     private final JwtUtil jwtUtil;
+    private final AuthService authService;
 
     @PostMapping("/check")
     public ResponseEntity<UserNameResponse> checkUsername(@Valid @RequestBody UsernameCheckRequest usernameCheckRequest) {
@@ -50,6 +53,24 @@ public class AccountController {
                 );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(result.response());
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<Void> refreshToken(
+            @CookieValue(value = "refresh_token", required = false)
+            String refreshToken,
+            HttpServletResponse response
+    ){
+        RefreshTokenResult result = authService.refreshToken(refreshToken);
+
+        cookieUtil.setAuthCookie(
+                response,
+                result.accessToken(),
+                result.refreshToken(),
+                jwtUtil.getAccessTokenExpirationSeconds(),
+                jwtUtil.getRefreshTokenExpirationSeconds()
+        );
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/login")

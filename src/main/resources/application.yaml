@@ -45,9 +45,9 @@ logging:
   level:
     com.e2ee.winkk.realtimeGateway: DEBUG
 
-    org.apache.coyote.http11.Http11Processor: DEBUG
+#    org.apache.coyote.http11.Http11Processor: DEBUG
 
-    org.springframework.web.socket: TRACE
-    org.springframework.web.socket.server: DEBUG
-
-    org.springframework.security: DEBUG
+#    org.springframework.web.socket: TRACE
+#    org.springframework.web.socket.server: DEBUG
+#
+#    org.springframework.security: DEBUG
