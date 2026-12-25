@@ -132,6 +132,7 @@ public class UserServiceImpl implements UserService {
         return new AccountCreationResult(
                 new AccountCreationResponse(
                         user.getId().toString(),
+                        deviceId.toString(),
                         OnboardingStep.PROFILE_SETUP,
                         false
                 ),

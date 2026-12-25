@@ -20,7 +20,9 @@ public class CookieUtil {
     @Value("${app.profile.prod}")
     private boolean SECURE_PRODUCTION;
 
-    private static final String SAME_SITE = "None";
+    private String getSameSite() {
+        return SECURE_PRODUCTION ? "None" : "Lax";
+    }
 
     public void setAuthCookie(
             HttpServletResponse response,
@@ -34,7 +36,7 @@ public class CookieUtil {
                 .httpOnly(true)
                 .secure(SECURE_PRODUCTION)
                 .path(ACCESS_COOKIE_PATH)
-                .sameSite(SAME_SITE)
+                .sameSite(getSameSite())
                 .maxAge(Duration.ofSeconds(accessTokenExpiration))
                 .build();
 
@@ -43,7 +45,7 @@ public class CookieUtil {
                 .httpOnly(true)
                 .secure(SECURE_PRODUCTION)
                 .path(REFRESH_COOKIE_PATH)
-                .sameSite(SAME_SITE)
+                .sameSite(getSameSite())
                 .maxAge(Duration.ofSeconds(refreshTokenExpiration))
                 .build();
 
@@ -58,7 +60,7 @@ public class CookieUtil {
                 .httpOnly(true)
                 .secure(SECURE_PRODUCTION)
                 .path(ACCESS_COOKIE_PATH)
-                .sameSite(SAME_SITE)
+                .sameSite(getSameSite())
                 .maxAge(Duration.ZERO)
                 .build();
 
@@ -67,7 +69,7 @@ public class CookieUtil {
                 .httpOnly(true)
                 .secure(SECURE_PRODUCTION)
                 .path(REFRESH_COOKIE_PATH)
-                .sameSite(SAME_SITE)
+                .sameSite(getSameSite())
                 .maxAge(Duration.ZERO)
                 .build();
 
