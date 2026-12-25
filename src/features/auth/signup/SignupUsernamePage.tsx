@@ -9,11 +9,13 @@ import BrandMark from "../../home/components/BrandMark.tsx";
 import { checkUsername } from './accountApi.ts'
 import { usernameFormSchema, type UsernameFormValues } from './schemas';
 import { useSignupStore } from './signupStore';
+import {useNavigate} from 'react-router'
 
 export default function SignupUsernamePage() {
     const savedUsername = useSignupStore((s) => s.username);
     const reservationId = useSignupStore((s) => s.reservationId);
     const setReservation = useSignupStore((s) => s.setReservation);
+    const navigate = useNavigate();
     const clear = useSignupStore((s) => s.clear);
 
     const {
@@ -55,7 +57,7 @@ export default function SignupUsernamePage() {
     };
 
     const handleContinue = () => {
-        // Wire navigate('/signup/<next-step>') once the next route is ready
+        navigate('/signup');
         toast.info(`Continuing as @${savedUsername}`);
     };
 

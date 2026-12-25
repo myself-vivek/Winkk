@@ -47,7 +47,7 @@ function getKeyDB(): Promise<IDBPDatabase<WinkkKeyDb>>{
                 if(!db.objectStoreNames.contains('pendingKeys')){
                     db.createObjectStore('pendingKeys', {keyPath: 'reservationId'});
                 }
-                if(db.objectStoreNames.contains('deviceKeys')){
+                if(!db.objectStoreNames.contains('deviceKeys')){
                     db.createObjectStore('deviceKeys',{
                         keyPath: ['userId', 'deviceId', 'purpose']
                     });
