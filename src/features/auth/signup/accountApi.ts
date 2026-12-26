@@ -9,8 +9,8 @@ function getApiErrorMessage(apiError: unknown): string | null{
 
     if(typeof apiError === 'string') return apiError;
 
-    if(apiError && typeof apiError === 'object' && 'message' in apiError){
-        const msg = (apiError as {message?: unknown}).message;
+    if(apiError && typeof apiError === 'object' && 'errorMessage' in apiError){
+        const msg = (apiError as {errorMessage?: unknown}).errorMessage;
         if(typeof msg === 'string') return msg;
     }
     return null;
