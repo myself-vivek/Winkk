@@ -14,6 +14,7 @@ interface AccountState {
     identityPublicKey: string | null;
     setActiveAccount: (metadata: ActiveAccountMetadata, identityPublicKey: string) => void;
     setIdentityPublicKey: (identityPublicKey: string | null) => void;
+    setNextStep: (nextStep: string) => void;
     clearActiveAccount: () => void;
 }
 
@@ -32,6 +33,7 @@ export const useAccountStore = create<AccountState>()(
                     identityPublicKey,
                 }),
             setIdentityPublicKey: (identityPublicKey) => set({identityPublicKey}),
+            setNextStep: (nextStep) => set({nextStep}),
             clearActiveAccount: () =>
                 set({
                     userId: null,

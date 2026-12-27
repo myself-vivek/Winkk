@@ -17,6 +17,12 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      '/v1/ws': {
+        target: 'wss://localhost:8443',
+        ws: true,
+        secure: false,
+        changeOrigin: true,
+      },
       '/v1': {
         target: 'https://localhost:8443',
         changeOrigin: true,

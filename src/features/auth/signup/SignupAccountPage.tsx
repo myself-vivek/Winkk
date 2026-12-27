@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -30,6 +30,7 @@ export default function SignupAccountPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
     const [serverError, setServerError] = useState<string | null>(null);
+    const didSucceedRef = useRef(false);
 
     const {
         register,
@@ -84,6 +85,7 @@ export default function SignupAccountPage() {
             return { account, identityPublicKey: pendingKey.identityPublicKey };
         },
         onSuccess: ({ account, identityPublicKey }) => {
+            didSucceedRef.current = true;
             setActiveAccount(account, identityPublicKey);
             clearSignup();
             toast.success('Account created');
@@ -96,13 +98,14 @@ export default function SignupAccountPage() {
                         : '/onboarding/profile-setup';
 
             navigate(target, { replace: true });
+            clearSignup();
         },
         onError: (err) => {
             setServerError(err instanceof Error ? err.message : 'Could not create account.');
         },
     });
 
-    if (!reservationId && !createMutation.isSuccess) {
+    if (!reservationId && !createMutation.isSuccess && !didSucceedRef.current) {
         return <Navigate to="/signup/username" replace />;
     }
 
