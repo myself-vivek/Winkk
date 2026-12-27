@@ -4,6 +4,7 @@ import com.e2ee.winkk.common.dto.api.ApiResponse;
 import com.e2ee.winkk.common.dto.exception.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -78,4 +79,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.failure(apiError));
     }
 
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBadCredentialException(BadCredentialsException ex){
+        ApiError apiError = ApiError.builder()
+                .errorCode("INVALID_CREDENTIALS")
+                .errorMessage(ex.getMessage())
+                .httpStatus(HttpStatus.UNAUTHORIZED.value())
+                .build();
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.failure(apiError));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalArgumentException(IllegalArgumentException ex){
+        ApiError apiError = ApiError.builder()
+                .errorCode("INVALID_ARGUMENT")
+                .errorMessage(ex.getMessage())
+                .httpStatus(HttpStatus.BAD_REQUEST.value())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.failure(apiError));
+    }
 }

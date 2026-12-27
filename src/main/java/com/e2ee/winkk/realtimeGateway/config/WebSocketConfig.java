@@ -22,6 +22,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
         registry.addHandler(webSocketHandler, "/ws")
                 .addInterceptors(webSocketAuthInterceptor)
                 .setAllowedOrigins(
+                        "http://localhost:5173",
                         "https://localhost:8443",
                         "https://winkk.click"
                 );

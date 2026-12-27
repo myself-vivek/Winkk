@@ -59,7 +59,7 @@ public class ProfileMessageHandler implements MessageHandler{
             String errorMessage = violations.stream().map(ConstraintViolation::getMessage)
                     .collect(Collectors.joining(", "));
 
-            throw new IllegalStateException(errorMessage);
+            throw new IllegalArgumentException(errorMessage);
         }
 
         OnboardingStep nextStep = profileService.setupProfile(
