@@ -17,7 +17,7 @@ import java.util.UUID;
 @Component
 public class JwtUtil {
 
-    private static final long ACCESS_TOKEN_TTL_SECONDS = 60;
+    private static final long ACCESS_TOKEN_TTL_SECONDS = 60 * 5;
     private static final long REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 180;
 
     @Value("${Jwt.master-key}")

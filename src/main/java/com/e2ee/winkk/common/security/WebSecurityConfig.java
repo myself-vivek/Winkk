@@ -17,7 +17,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 @RequiredArgsConstructor
 public class WebSecurityConfig {
-    private static final String[] PUBLIC_ROUTES = {"/account/**", "/ws"};
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
@@ -25,7 +24,13 @@ public class WebSecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth ->
-                        auth.requestMatchers(PUBLIC_ROUTES).permitAll()
+                        auth.requestMatchers(
+                                        "/account/check",
+                                        "/account/create-account",
+                                        "/account/login",
+                                        "/account/refresh"
+                                ).permitAll()
+                                .requestMatchers("/ws").permitAll()
                                 .anyRequest().authenticated())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sessionConfig->

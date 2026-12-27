@@ -73,6 +73,11 @@ public class AccountController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<Void> me (){
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/login")
     public ResponseEntity<LoginResponse>
     login(@Valid @RequestBody LoginRequest loginRequest) {
