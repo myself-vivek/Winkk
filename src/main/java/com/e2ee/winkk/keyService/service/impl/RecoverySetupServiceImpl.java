@@ -18,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Objects;
@@ -91,7 +90,6 @@ public class RecoverySetupServiceImpl implements RecoverySetupService {
                     .keyId(request.signedPreKeyId())
                     .publicKey(request.signedPreKeyPublicKey())
                     .signature(request.signedPreKeySignature())
-                    .createdAt(Instant.now())
                     .active(true)
                     .build();
         } else {

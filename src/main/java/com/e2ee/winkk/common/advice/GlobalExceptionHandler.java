@@ -102,4 +102,13 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.failure(apiError));
     }
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalStateException(IllegalStateException ex){
+        ApiError apiError = ApiError.builder()
+                .errorCode("INVALID_STATE")
+                .errorMessage(ex.getMessage())
+                .httpStatus(HttpStatus.CONFLICT.value())
+                .build();
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(apiError));
+    }
 }

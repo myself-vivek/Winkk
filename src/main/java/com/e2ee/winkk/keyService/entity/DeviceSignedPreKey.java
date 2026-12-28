@@ -42,9 +42,6 @@ public class DeviceSignedPreKey extends BaseEntity {
     @Column(nullable = false, length = 128)
     private String signature;
 
-    @Column(nullable = false)
-    private Instant createdAt;
-
     private Instant expireAt;
 
     @Column(nullable = false)
