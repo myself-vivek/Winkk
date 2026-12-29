@@ -45,7 +45,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public UserNameResponse getUsernameCheckRequest(UsernameCheckRequest request) {
-        String username = request.Username().trim().toLowerCase(Locale.ROOT);
+        String username = normalizeUsername(request.Username());
 
         if(store.isReserved(username)) {
             return new UserNameResponse(false, null);
@@ -95,7 +95,7 @@ public class UserServiceImpl implements UserService {
         }
 
         Users user = Users.builder()
-                .username("@"+userName)
+                .username(userName)
                 .email(email)
                 .hashedPassword(passwordEncoder.encode(accountCreationRequest.password()))
                 .onboardingStatus(OnboardingStatus.IN_PROGRESS)
@@ -139,5 +139,20 @@ public class UserServiceImpl implements UserService {
                 accessToken,
                 refreshToken
         );
+    }
+
+    private String normalizeUsername(String username) {
+
+        String normalized = username.trim().toLowerCase(Locale.ROOT);
+
+        if (normalized.startsWith("@")) {
+            normalized = normalized.substring(1);
+        }
+
+        if (normalized.isBlank() || normalized.contains("@")) {
+            throw new IllegalArgumentException("Invalid username");
+        }
+
+        return "@" + normalized;
     }
 }
