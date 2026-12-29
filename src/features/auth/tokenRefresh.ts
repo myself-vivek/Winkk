@@ -30,6 +30,36 @@ function handleUnauthenticated(){
     }
 }
 
+let sessionCheckPromise: Promise<boolean> | null = null;
+
+export async function ensureSession(): Promise<boolean> {
+    if(refreshPromise){
+        return refreshPromise;
+    }
+
+    if(!sessionCheckPromise){
+        sessionCheckPromise = (async ()=>{
+            const res = await fetch('/v1/account/me',{
+                method: 'GET',
+                credentials: 'include'
+            });
+
+            if(res.status === 204){
+                return true;
+            }
+
+            if(res.status === 401){
+                return refreshAccessToken();
+            }
+
+            throw new Error(`Session check failed (${res.status})`);
+        })().finally(()=>{
+            sessionCheckPromise = null;
+        })
+    }
+    return sessionCheckPromise;
+}
+
 export async function refreshAccessToken(): Promise<boolean>{
     if(!refreshPromise){
         refreshPromise = (async ()=>{

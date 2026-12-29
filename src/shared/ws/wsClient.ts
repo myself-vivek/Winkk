@@ -1,4 +1,4 @@
-import { onSessionExpired, refreshAccessToken } from '../../features/auth/tokenRefresh';
+import {ensureSession, onSessionExpired} from '../../features/auth/tokenRefresh';
 
 export interface WsMessage<TPayload = unknown> {
     type: string;
@@ -78,7 +78,7 @@ class WinkkWsClient {
 
         this.connectPromise = (async () => {
             if (!options?.skipRefresh) {
-                const ok = await refreshAccessToken();
+                const ok = await ensureSession();
                 if (!ok) {
                     this.shouldReconnect = false;
                     throw new Error('Session expired');

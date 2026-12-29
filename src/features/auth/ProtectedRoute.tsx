@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import { Loader2 } from 'lucide-react';
-import { refreshAccessToken } from './tokenRefresh';
+import {ensureSession} from './tokenRefresh';
 
 type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated' | 'error';
 
@@ -13,7 +13,7 @@ export default function ProtectedRoute() {
         let active = true;
         setStatus('checking');
 
-        refreshAccessToken()
+        ensureSession()
             .then((ok) => {
                 if (!active) return;
                 setStatus(ok ? 'authenticated' : 'unauthenticated');
