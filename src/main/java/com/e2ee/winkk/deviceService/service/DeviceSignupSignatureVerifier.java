@@ -30,8 +30,12 @@ public class DeviceSignupSignatureVerifier {
 
             byte[] rawSignupSignature = Base64.getDecoder().decode(signupSignatureB64);
 
-            if(rawPublicKey.length != 32 || rawSignupSignature.length != 64){
+            if (rawPublicKey.length != 32) {
                 throw new InvalidDeviceKeyException("Invalid public key length");
+            }
+
+            if (rawSignupSignature.length != 64) {
+                throw new InvalidDeviceKeyException("Invalid signature length");
             }
 
             // Converted raw Ed25519 public key to X.509 encoded key
