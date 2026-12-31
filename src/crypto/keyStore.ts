@@ -1,10 +1,10 @@
 import {openDB, type DBSchema, type IDBPDatabase} from "idb";
-import {get} from "react-hook-form";
 
 export const KEY_DB_NAME = "winkk-keys";
 export const KEY_DB_VERSION = 1;
 
 export type KeyPurpose = "IDENTITY";
+export type SignedPreKeyStatus = 'PENDING' | 'ACTIVE';
 
 export interface PendingIdentityKeyRecord {
     reservationId: string;
@@ -27,6 +27,16 @@ export interface DeviceKeyRecord {
     createdAt: number;
 }
 
+export interface SignedPreKeyRecord {
+    userId: string;
+    deviceId: string;
+    keyId: number;
+    publicKey: CryptoKey;
+    privateKey: CryptoKey;
+    status: SignedPreKeyStatus;
+    createdAt: number;
+}
+
 interface WinkkKeyDb extends DBSchema{
     pendingKeys: {
         key: string;
@@ -35,7 +45,11 @@ interface WinkkKeyDb extends DBSchema{
     deviceKeys: {
         key: [string, string, KeyPurpose];
         value: DeviceKeyRecord;
-    }
+    };
+    signedPreKeys: {
+        key: [string, string, number];
+        value: SignedPreKeyRecord;
+    };
 }
 
 let dbPromise: Promise<IDBPDatabase<WinkkKeyDb>> | null = null;
@@ -50,6 +64,11 @@ function getKeyDB(): Promise<IDBPDatabase<WinkkKeyDb>>{
                 if(!db.objectStoreNames.contains('deviceKeys')){
                     db.createObjectStore('deviceKeys',{
                         keyPath: ['userId', 'deviceId', 'purpose']
+                    });
+                }
+                if(!db.objectStoreNames.contains('signedPreKeys')){
+                    db.createObjectStore('signedPreKeys',{
+                        keyPath: ['userId', 'deviceId', 'keyId']
                     });
                 }
             }
@@ -115,4 +134,66 @@ export async function promotePendingKeyToDevice(
     await tx.done;
 
     return deviceRecord;
+}
+
+export async function getDeviceKey(
+    userId: string,
+    deviceId: string,
+    purpose: KeyPurpose = 'IDENTITY',
+): Promise<DeviceKeyRecord | undefined> {
+    const db = await getKeyDB();
+    return db.get('deviceKeys', [userId, deviceId, purpose]);
+}
+
+export async function getSignedPreKey(
+    userId: string,
+    deviceId: string,
+    keyId: number,
+): Promise<SignedPreKeyRecord | undefined> {
+    const db = await getKeyDB();
+    return db.get('signedPreKeys', [userId, deviceId, keyId]);
+}
+
+export async function getOrSavePendingSignedPreKey(
+    candidate: SignedPreKeyRecord
+): Promise<SignedPreKeyRecord> {
+    const db = await getKeyDB();
+    const tx =
+        db.transaction('signedPreKeys', 'readwrite');
+
+    const existing = await tx.store.get([
+        candidate.userId,
+        candidate.deviceId,
+        candidate.keyId,
+    ]);
+
+    if (existing) {
+        await tx.done;
+        return existing;
+    }
+    await tx.store.put(candidate);
+    await tx.done;
+    return candidate;
+}
+
+export async function markSignedPreKeyActive(
+    userId: string,
+    deviceId: string,
+    keyId: number,
+): Promise<SignedPreKeyRecord> {
+    const db = await getKeyDB();
+    const tx = db.transaction('signedPreKeys', 'readwrite');
+    const existing = await tx.store.get([userId, deviceId, keyId]);
+    if (!existing) {
+        tx.abort();
+        throw new Error(`Signed prekey ${keyId} not found in IndexedDB.`);
+    }
+
+    const updated: SignedPreKeyRecord = {
+        ...existing,
+        status: 'ACTIVE',
+    };
+    await tx.store.put(updated);
+    await tx.done;
+    return updated;
 }

@@ -4,6 +4,8 @@ import SignupUsernamePage from '../features/auth/signup/SignupUsernamePage.tsx';
 import SignupAccountPage from '../features/auth/signup/SignupAccountPage.tsx';
 import ProtectedRoute from '../features/auth/ProtectedRoute.tsx';
 import ProfileSetupPage from '../features/onboarding/ProfileSetupPage.tsx';
+import RecoverySetupPage from '../features/onboarding/RecoverySetupPage.tsx';
+import ChatPlaceholderPage from '../features/chat/ChatPlaceholderPage.tsx';
 
 export const router = createBrowserRouter([
     {
@@ -27,11 +29,11 @@ export const router = createBrowserRouter([
             },
             {
                 path: '/onboarding/recovery-setup',
-                element: (
-                    <main className="flex h-full items-center justify-center bg-canvas text-foreground">
-                        Recovery setup coming next
-                    </main>
-                ),
+                element: <RecoverySetupPage />,
+            },
+            {
+                path: '/chat',
+                element: <ChatPlaceholderPage />,
             },
         ],
     },
