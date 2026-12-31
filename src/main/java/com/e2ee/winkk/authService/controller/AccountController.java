@@ -78,6 +78,18 @@ public class AccountController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(value = "refresh_token", required = false) String refreshToken,
+            HttpServletResponse response
+    ){
+        authService.logout(refreshToken);
+
+        cookieUtil.clearAuthCookie(response);
+
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/login")
     public ResponseEntity<LoginResponse>
     login(@Valid @RequestBody LoginRequest loginRequest) {

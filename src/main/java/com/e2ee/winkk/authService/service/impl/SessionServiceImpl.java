@@ -173,4 +173,49 @@ public class SessionServiceImpl implements SessionService {
         );
         return true;
     }
+
+    @Override
+    @Transactional
+    public boolean revokeSession(UUID sessionId, UUID userId, UUID deviceId, String refreshTokenHash) {
+        if(sessionId == null || userId == null || deviceId == null ||
+                refreshTokenHash == null || refreshTokenHash.isBlank()){
+            return false;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        Session session = sessionRepository.findByIdAndUser_IdAndIsActiveTrueAndExpiryTimeAfter(
+                sessionId,
+                userId,
+                now
+        ).orElse(null);
+
+        if(session == null){
+            return false;
+        }
+
+        if(session.getRevokedTime() != null || session.getDevice().isRevoked()){
+            return false;
+        }
+
+        String storeHash = session.getHashedRefreshToken();
+
+        if(storeHash == null || !MessageDigest.isEqual(
+                storeHash.getBytes(StandardCharsets.UTF_8),
+                refreshTokenHash.getBytes(StandardCharsets.UTF_8)
+        )){
+            return false;
+        }
+
+        session.setActive(false);
+        session.setRevokedTime(now);
+
+        sessionRepository.save(session);
+
+        log.info("Session revoked successfully for sessionId={} userId={}",
+                sessionId,
+                userId);
+
+        return true;
+    }
 }

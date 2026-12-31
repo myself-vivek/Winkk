@@ -8,11 +8,13 @@ import com.e2ee.winkk.authService.service.SessionService;
 import com.e2ee.winkk.common.utils.JwtUtil;
 import com.e2ee.winkk.common.utils.TokenHasher;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -74,5 +76,30 @@ public class AuthServiceImpl implements AuthService {
                 newAccessToken,
                 newRefreshToken
         );
+    }
+
+    @Override
+    public void logout(String refreshToken) {
+        if(refreshToken == null || refreshToken.isBlank() || !jwtUtil.isRefreshToken(refreshToken)){
+            log.warn("Invalid Refresh token");
+            return;
+        }
+
+        UUID userId = jwtUtil.getUserId(refreshToken);
+        UUID deviceId = jwtUtil.getDeviceId(refreshToken);
+        UUID sessionId = jwtUtil.getSessionId(refreshToken);
+
+        String refreshTokenHash = tokenHasher.sha256Hex(refreshToken);
+
+        boolean revoked = sessionService.revokeSession(
+                sessionId,
+                userId,
+                deviceId,
+                refreshTokenHash
+        );
+
+        if(!revoked){
+            log.debug("Logout requested for an inactive or invalid sessionId={}", sessionId);
+        }
     }
 }

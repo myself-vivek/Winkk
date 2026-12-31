@@ -90,7 +90,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
 
-        return "/account/refresh".equals(request.getServletPath())
-                && "POST".equalsIgnoreCase(request.getMethod());
+        String path = request.getServletPath();
+
+        return "POST".equalsIgnoreCase(request.getMethod())
+                && (
+                "/account/refresh".equals(path)
+                        || "/account/logout".equals(path)
+        );
     }
 }

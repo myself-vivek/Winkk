@@ -20,4 +20,6 @@ public interface SessionService {
                                UUID deviceId,
                                String currentRefreshTokenHash,
                                String newRefreshToken);
+
+    boolean revokeSession(UUID sessionId, UUID userId, UUID deviceId, String refreshTokenHash);
 }

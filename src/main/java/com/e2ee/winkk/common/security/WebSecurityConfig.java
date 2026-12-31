@@ -30,7 +30,8 @@ public class WebSecurityConfig {
                                         "/account/check",
                                         "/account/create-account",
                                         "/account/login",
-                                        "/account/refresh"
+                                        "/account/refresh",
+                                        "/account/logout"
                                 ).permitAll()
                                 .requestMatchers("/ws").permitAll()
                                 .anyRequest().authenticated())
