@@ -1,4 +1,5 @@
-import {ensureSession, onSessionExpired} from '../../features/auth/tokenRefresh';
+import { ensureSession, onSessionExpired } from '../../features/auth/tokenRefresh';
+import {isTabDisplaced, subscribeToTabDisplaced,} from '../../features/auth/authBroadcast';
 
 export interface WsMessage<TPayload = unknown> {
     type: string;
@@ -40,6 +41,7 @@ function createWebSocketUrl(): string {
 class WinkkWsClient {
     private socket: WebSocket | null = null;
     private connectPromise: Promise<void> | null = null;
+    private connectionEpoch = 0;
     private manualClose = false;
     private shouldReconnect = true;
     private reconnectAttempts = 0;
@@ -49,11 +51,12 @@ class WinkkWsClient {
 
     constructor() {
         onSessionExpired(() => {
-            this.shouldReconnect = false;
-            this.clearReconnectTimer();
-            this.rejectAllPending(new Error('Session expired'));
-            this.socket?.close();
-            this.socket = null;
+            this.disconnect('Session expired');
+        });
+        subscribeToTabDisplaced((displaced) => {
+            if (displaced) {
+                this.disconnect('Opened in another tab');
+            }
         });
     }
 
@@ -65,6 +68,9 @@ class WinkkWsClient {
     }
 
     connect(options?: { skipRefresh?: boolean }): Promise<void> {
+        if (isTabDisplaced()) {
+            return Promise.reject(new Error('Winkk is open in another tab'));
+        }
         if (this.socket?.readyState === WebSocket.OPEN) {
             return Promise.resolve();
         }
@@ -72,43 +78,72 @@ class WinkkWsClient {
             return this.connectPromise;
         }
 
+        const epoch = this.connectionEpoch;
         this.manualClose = false;
         this.shouldReconnect = true;
         this.clearReconnectTimer();
 
-        this.connectPromise = (async () => {
+        const currentPromise = (async () => {
             if (!options?.skipRefresh) {
                 const ok = await ensureSession();
+                if (epoch !== this.connectionEpoch || this.manualClose) {
+                    throw new Error('WebSocket connection cancelled');
+                }
                 if (!ok) {
                     this.shouldReconnect = false;
                     throw new Error('Session expired');
                 }
             }
 
-            await this.openSocket();
+            if (epoch !== this.connectionEpoch || this.manualClose || isTabDisplaced()) {
+                throw new Error('WebSocket connection cancelled');
+            }
+
+            await this.openSocket(epoch);
         })().finally(() => {
-            this.connectPromise = null;
+            if (this.connectPromise === currentPromise) {
+                this.connectPromise = null;
+            }
         });
 
-        return this.connectPromise;
+        this.connectPromise = currentPromise;
+        return currentPromise;
     }
 
-    disconnect(): void {
+    disconnect(reason = 'Client disconnect'): void {
+        this.connectionEpoch += 1;
         this.manualClose = true;
         this.shouldReconnect = false;
+        this.reconnectAttempts = 0;
+        this.connectPromise = null;
         this.clearReconnectTimer();
+        this.listeners.clear();
         this.rejectAllPending(new Error('WebSocket closed'));
-        this.socket?.close(1000, 'Client disconnect');
+
+        const socket = this.socket;
         this.socket = null;
+        if (
+            socket &&
+            (socket.readyState === WebSocket.OPEN ||
+                socket.readyState === WebSocket.CONNECTING)
+        ) {
+            socket.close(1000, reason);
+        }
     }
 
     async sendRequest<TPayload, TResponsePayload = unknown>(
         options: SendRequestOptions<TPayload>,
     ): Promise<WsMessage<TResponsePayload>> {
+        const epoch = this.connectionEpoch;
         await this.connect();
 
         const socket = this.socket;
-        if (!socket || socket.readyState !== WebSocket.OPEN) {
+        if (
+            epoch !== this.connectionEpoch ||
+            this.manualClose ||
+            !socket ||
+            socket.readyState !== WebSocket.OPEN
+        ) {
             throw new Error('WebSocket connection is not open.');
         }
 
@@ -140,19 +175,39 @@ class WinkkWsClient {
             } catch (err) {
                 clearTimeout(timer);
                 this.pending.delete(requestId);
-                reject(err instanceof Error ? err : new Error('Failed to send WebSocket message.'));
+                reject(
+                    err instanceof Error
+                        ? err
+                        : new Error('Failed to send WebSocket message.'),
+                );
             }
         });
     }
 
-    private openSocket(): Promise<void> {
+    private openSocket(epoch: number): Promise<void> {
         return new Promise<void>((resolve, reject) => {
+            if (epoch !== this.connectionEpoch || this.manualClose) {
+                reject(new Error('WebSocket connection cancelled'));
+                return;
+            }
+
             const ws = new WebSocket(createWebSocketUrl());
             this.socket = ws;
             let settled = false;
 
             ws.onopen = () => {
-                if (this.socket !== ws) return;
+                if (
+                    this.socket !== ws ||
+                    epoch !== this.connectionEpoch ||
+                    this.manualClose
+                ) {
+                    ws.close(1000, 'Stale connection');
+                    if (!settled) {
+                        settled = true;
+                        reject(new Error('WebSocket connection cancelled'));
+                    }
+                    return;
+                }
                 settled = true;
                 this.reconnectAttempts = 0;
                 resolve();
@@ -208,7 +263,9 @@ class WinkkWsClient {
                 if (msg.type === entry.failureType) {
                     clearTimeout(entry.timer);
                     this.pending.delete(msg.requestId);
-                    entry.reject(new Error(msg.error?.trim() || 'Unable to process your request.'));
+                    entry.reject(
+                        new Error(msg.error?.trim() || 'Unable to process your request.'),
+                    );
                     return;
                 }
             }
@@ -220,13 +277,29 @@ class WinkkWsClient {
     }
 
     private scheduleReconnect(): void {
-        if (this.reconnectTimer || this.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) return;
+        if (this.reconnectTimer ||
+            this.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS
+            || this.manualClose
+            || !this.shouldReconnect
+            || isTabDisplaced()) return;
 
-        const delay = Math.min(BASE_RECONNECT_MS * 2 ** this.reconnectAttempts, MAX_RECONNECT_MS);
+        const epoch = this.connectionEpoch;
+        const delay = Math.min(
+            BASE_RECONNECT_MS * 2 ** this.reconnectAttempts,
+            MAX_RECONNECT_MS,
+        );
+
         this.reconnectAttempts += 1;
 
         this.reconnectTimer = setTimeout(() => {
             this.reconnectTimer = null;
+            if (
+                epoch !== this.connectionEpoch ||
+                this.manualClose ||
+                !this.shouldReconnect
+            ) {
+                return;
+            }
             void this.connect().catch(() => {
                 // If session expired, onSessionExpired already disabled shouldReconnect.
                 // Otherwise onclose/next action handles retries.

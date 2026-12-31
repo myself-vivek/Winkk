@@ -4,7 +4,7 @@ export const usernameFormSchema = z.object({
     username: z
         .string()
         .min(3, 'Use at least 3 characters')
-        .max(24, 'Use at least 24 characters')
+        .max(24, 'Use at most 24 characters')
         .regex(/^[a-zA-Z0-9._]+$/, 'Only letters, numbers, dots, and underscores')
 });
 

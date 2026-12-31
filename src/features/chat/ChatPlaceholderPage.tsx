@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import BrandMark from '../home/components/BrandMark';
 import { useAccountStore } from '../auth/accountStore.ts';
+import LogoutButton from '../auth/LogoutButton';
 
 const SKELETON_ROWS = [0, 1, 2, 3];
 
@@ -106,15 +107,18 @@ export default function ChatPlaceholderPage() {
                         </div>
                     </div>
 
-                    <button
-                        type="button"
-                        disabled
-                        aria-label="Settings (coming soon)"
-                        title="Coming soon"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted opacity-60"
-                    >
-                        <Settings size={16} aria-hidden="true" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            disabled
+                            aria-label="Settings (coming soon)"
+                            title="Coming soon"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted opacity-60"
+                        >
+                            <Settings size={16} aria-hidden="true" />
+                        </button>
+                        <LogoutButton showLabel={false} className="h-8 w-8" />
+                    </div>
                 </div>
             </aside>
 
@@ -133,10 +137,15 @@ export default function ChatPlaceholderPage() {
                         </h1>
                     </div>
 
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-badge px-2.5 py-1 text-xs font-medium text-success">
-                        <Lock size={12} aria-hidden="true" />
-                        E2EE ready
-                    </span>
+                    <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-badge px-2.5 py-1 text-xs font-medium text-success">
+                            <Lock size={12} aria-hidden="true" />
+                            E2EE ready
+                        </span>
+                        <LogoutButton
+                            className="border border-line bg-canvas px-2.5 py-1 text-xs font-medium md:hidden"
+                        />
+                    </div>
                 </header>
 
                 <main className="flex flex-1 items-center justify-center overflow-y-auto px-6 py-12">

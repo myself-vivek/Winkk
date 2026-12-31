@@ -1,15 +1,9 @@
+import {getTabId} from "../../features/auth/authBroadcast.ts";
+
 const TAB_ID_KEY = 'winkk-tab-id';
 
 function clamp(value: string, max = 255):string {
     return value.trim().slice(0,max)
-}
-
-function getOrCreateActiveTabId(): string{
-    const existing = sessionStorage.getItem(TAB_ID_KEY);
-    if (existing) return existing;
-
-    const id = crypto.randomUUID();
-    return id;
 }
 
 function parseBrowser(ua: string):{name: string, version: string}{
@@ -69,7 +63,7 @@ export function getDetectedClientInfo(): DetectedClientInfo {
         deviceName: clamp(`${browser.name} on ${os.name}`),
         platform: 'web',
         sessionInfoRequest: {
-            activeTabId: clamp(getOrCreateActiveTabId()),
+            activeTabId: clamp(getTabId()),
             browserName: clamp(browser.name),
             browserVersion: clamp(browser.version),
             osName: clamp(os.name),
