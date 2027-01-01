@@ -14,21 +14,30 @@ import {
     RefreshCw,
     ShieldAlert,
     ShieldCheck,
+    Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import BrandMark from '../../features/home/components/BrandMark';
 import { useAccountStore } from '../auth/accountStore.ts';
 import { wsClient } from '../../shared/ws/wsClient';
-import { markSignedPreKeyActive } from '../../crypto/keyStore';
+import {
+    completeRecoverySetup,
+    getPendingRecoverySetup,
+    type PendingRecoverySetupRecord,
+} from '../../crypto/keyStore';
 import {
     generateRecoveryKey,
     prepareRecoverySetupRequest,
     recoveryKeysMatch,
     SignedPreKeyAlreadyActiveError,
+    verifyRecoveryKeyAgainstPending,
     type PreparedRecoverySetupRequest,
     type RecoverySetupPayload,
 } from '../../crypto/recovery';
-import { downloadRecoveryKeyFile } from './recoveryKeyFile';
+import {
+    downloadRecoveryKeyFile,
+    readRecoveryKeyFile,
+} from './recoveryKeyFile';
 import { recoverySetupSuccessPayloadSchema } from './recoverySchemas';
 
 export default function RecoverySetupPage() {
@@ -45,6 +54,21 @@ export default function RecoverySetupPage() {
     const submittingRef = useRef(false);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const downloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    const pendingCheckKey =
+        userId && deviceId && nextStep !== 'COMPLETED'
+            ? `${userId}:${deviceId}`
+            : null;
+    const [checkedPendingKey, setCheckedPendingKey] = useState<string | null>(null);
+    const checkingPending =
+        pendingCheckKey !== null && checkedPendingKey !== pendingCheckKey;
+
+    const [pendingRecord, setPendingRecord] =
+        useState<PendingRecoverySetupRecord | null>(null);
+    const [resumeKey, setResumeKey] = useState('');
+    const [resumeFileError, setResumeFileError] = useState<string | null>(null);
+    const [serverSucceeded, setServerSucceeded] = useState(false);
 
     const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
     const [showKey, setShowKey] = useState(true);
@@ -65,6 +89,46 @@ export default function RecoverySetupPage() {
     }, [userId, nextStep]);
 
     useEffect(() => {
+        if (!pendingCheckKey || !userId || !deviceId) return;
+
+        let cancelled = false;
+
+        void getPendingRecoverySetup(userId, deviceId)
+            .then((existing) => {
+                if (cancelled) return;
+                if (existing) {
+                    setPendingRecord(existing);
+                    preparedRequestRef.current = {
+                        requestId: existing.requestId,
+                        signedPreKeyId: existing.signedPreKeyId,
+                        payload: existing.payload,
+                    };
+                    setHasPreparedRequest(true);
+                } else {
+                    setPendingRecord(null);
+                    preparedRequestRef.current = null;
+                    preparedForKeyRef.current = null;
+                    serverSucceededRef.current = false;
+                    confirmedNextStepRef.current = null;
+                    setServerSucceeded(false);
+                    setHasPreparedRequest(false);
+                }
+            })
+            .catch(() => {
+                // Fall back to fresh setup check when the user submits
+            })
+            .finally(() => {
+                if (!cancelled) {
+                    setCheckedPendingKey(pendingCheckKey);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [pendingCheckKey, userId, deviceId]);
+
+    useEffect(() => {
         return () => {
             if (copyTimerRef.current) {
                 clearTimeout(copyTimerRef.current);
@@ -81,31 +145,83 @@ export default function RecoverySetupPage() {
         };
     }, []);
 
+    const clearTransientSecrets = () => {
+        if (copyTimerRef.current) {
+            clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = null;
+        }
+        if (downloadTimerRef.current) {
+            clearTimeout(downloadTimerRef.current);
+            downloadTimerRef.current = null;
+        }
+        preparedRequestRef.current = null;
+        preparedForKeyRef.current = null;
+        serverSucceededRef.current = false;
+        confirmedNextStepRef.current = null;
+        setServerSucceeded(false);
+        setPendingRecord(null);
+        setResumeKey('');
+        setResumeFileError(null);
+        setHasPreparedRequest(false);
+        setRecoveryKey(null);
+        setConfirmKey('');
+        setSavedConfirmed(false);
+        setCopied(false);
+        setDownloaded(false);
+        setShowKey(false);
+        setSubmitError(null);
+        setCryptoError(null);
+    };
+
     const submitMutation = useMutation({
-        mutationFn: async (currentRecoveryKey: string) => {
+        mutationFn: async (params: {
+            currentRecoveryKey: string;
+            isResume: boolean;
+        }) => {
             if (!userId || !deviceId) {
-                throw new Error('Missing account or device metadata. Please sign in again.');
+                throw new Error(
+                    'Missing account or device metadata. Please sign in again.',
+                );
             }
 
-            if (
+            if (params.isResume) {
+                const pending = preparedRequestRef.current;
+                if (!pending) {
+                    throw new Error('Pending recovery setup data was not found.');
+                }
+
+                if (!serverSucceededRef.current) {
+                    await verifyRecoveryKeyAgainstPending({
+                        userId,
+                        deviceId,
+                        recoveryKey: params.currentRecoveryKey,
+                        payload: pending.payload,
+                    });
+                }
+            } else if (
                 !preparedRequestRef.current ||
-                preparedForKeyRef.current !== currentRecoveryKey
+                preparedForKeyRef.current !== params.currentRecoveryKey
             ) {
                 if (serverSucceededRef.current) {
-                    throw new Error('Recovery setup already succeeded on the server. Please retry.');
+                    throw new Error(
+                        'Recovery setup already succeeded on the server. Please retry.',
+                    );
                 }
 
                 const prepared = await prepareRecoverySetupRequest({
                     userId,
                     deviceId,
-                    recoveryKey: currentRecoveryKey,
+                    recoveryKey: params.currentRecoveryKey,
                 });
                 preparedRequestRef.current = prepared;
-                preparedForKeyRef.current = currentRecoveryKey;
+                preparedForKeyRef.current = params.currentRecoveryKey;
                 setHasPreparedRequest(true);
             }
 
             const prepared = preparedRequestRef.current;
+            if (!prepared) {
+                throw new Error('Unable to prepare recovery setup payload.');
+            }
 
             if (!serverSucceededRef.current) {
                 const res = await wsClient.sendRequest<RecoverySetupPayload>({
@@ -122,39 +238,19 @@ export default function RecoverySetupPage() {
                 }
 
                 serverSucceededRef.current = true;
+                setServerSucceeded(true);
                 confirmedNextStepRef.current = parsed.data.nextStep;
             }
 
-            await markSignedPreKeyActive(userId, deviceId, prepared.signedPreKeyId);
+            // Atomically flip signedPreKey to ACTIVE and delete pendingRecoverySetup
+            await completeRecoverySetup(userId, deviceId, prepared.signedPreKeyId);
 
             return {
                 nextStep: confirmedNextStepRef.current ?? 'COMPLETED',
             };
         },
         onSuccess: ({ nextStep: completedStep }) => {
-            // Clear sensitive key material and transient UI flags before navigating away
-            if (copyTimerRef.current) {
-                clearTimeout(copyTimerRef.current);
-                copyTimerRef.current = null;
-            }
-            if (downloadTimerRef.current) {
-                clearTimeout(downloadTimerRef.current);
-                downloadTimerRef.current = null;
-            }
-            preparedRequestRef.current = null;
-            preparedForKeyRef.current = null;
-            serverSucceededRef.current = false;
-            confirmedNextStepRef.current = null;
-            setHasPreparedRequest(false);
-            setRecoveryKey(null);
-            setConfirmKey('');
-            setSavedConfirmed(false);
-            setCopied(false);
-            setDownloaded(false);
-            setShowKey(false);
-            setSubmitError(null);
-            setCryptoError(null);
-
+            clearTransientSecrets();
             setNextStep(completedStep);
             toast.success('Recovery setup complete');
             navigate('/chat', { replace: true });
@@ -186,6 +282,12 @@ export default function RecoverySetupPage() {
         recoveryKey !== null &&
         savedConfirmed &&
         isConfirmationMatch &&
+        !submitMutation.isPending;
+
+    const canSubmitResume =
+        !isMissingMetadata &&
+        pendingRecord !== null &&
+        (serverSucceeded || resumeKey.trim().length > 0) &&
         !submitMutation.isPending;
 
     const handleGenerateKey = () => {
@@ -254,13 +356,51 @@ export default function RecoverySetupPage() {
         }
     };
 
+    const handleImportResumeFile = async (
+        e: React.ChangeEvent<HTMLInputElement>,
+    ) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+
+        setResumeFileError(null);
+        setSubmitError(null);
+        try {
+            const key = await readRecoveryKeyFile(file);
+            setResumeKey(key);
+            toast.success('Recovery Key file loaded');
+        } catch (err) {
+            setResumeFileError(
+                err instanceof Error
+                    ? err.message
+                    : 'Could not read the Recovery Key file.',
+            );
+        }
+    };
+
     const handleContinue = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!canSubmit || !recoveryKey || submittingRef.current) return;
 
         submittingRef.current = true;
         setSubmitError(null);
-        submitMutation.mutate(recoveryKey);
+        submitMutation.mutate({
+            currentRecoveryKey: recoveryKey,
+            isResume: false,
+        });
+    };
+
+    const handleResumeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!canSubmitResume || submittingRef.current) return;
+
+        submittingRef.current = true;
+        setSubmitError(null);
+        setResumeFileError(null);
+        submitMutation.mutate({
+            currentRecoveryKey: resumeKey.trim(),
+            isResume: true,
+        });
     };
 
     return (
@@ -286,16 +426,26 @@ export default function RecoverySetupPage() {
                     </span>
 
                     <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-foreground">
-                        Secure your conversations
+                        {pendingRecord
+                            ? 'Finish your pending setup'
+                            : 'Secure your conversations'}
                     </h1>
                     <p className="mt-1.5 text-sm text-muted">
-                        Your Recovery Key protects your encrypted cryptographic backup.
-                        You&apos;ll need it when restoring your account&apos;s cryptographic
-                        data on a new device. Generate a Recovery Key and keep it somewhere
-                        safe.
+                        {pendingRecord
+                            ? 'An encrypted Recovery Setup payload is saved on this device waiting for server confirmation. Verify your saved Recovery Key to retry with the exact same keys.'
+                            : "Your Recovery Key protects your encrypted device backup and account recovery credential. You'll need it when restoring or authorizing a new device."}
                     </p>
 
-                    {isMissingMetadata ? (
+                    {checkingPending ? (
+                        <div className="mt-8 flex items-center justify-center gap-2 text-sm text-muted">
+                            <Loader2
+                                size={16}
+                                className="animate-spin"
+                                aria-hidden="true"
+                            />
+                            Checking setup status...
+                        </div>
+                    ) : isMissingMetadata ? (
                         <div className="mt-6 space-y-4">
                             <p
                                 role="alert"
@@ -312,6 +462,113 @@ export default function RecoverySetupPage() {
                                 <ArrowRight size={16} aria-hidden="true" />
                             </Link>
                         </div>
+                    ) : pendingRecord ? (
+                        <form
+                            onSubmit={handleResumeSubmit}
+                            noValidate
+                            className="mt-6 space-y-4"
+                        >
+                            <div className="flex gap-3 rounded-xl border border-line bg-canvas p-3.5">
+                                <ShieldCheck
+                                    size={18}
+                                    className="mt-0.5 shrink-0 text-success"
+                                    aria-hidden="true"
+                                />
+                                <p className="text-xs leading-relaxed text-muted">
+                                    To keep your encrypted credentials consistent, retrying
+                                    reuses the exact pending payload without generating new
+                                    keys, salts, or nonces.
+                                </p>
+                            </div>
+
+                            {!serverSucceeded && (
+                                <div className="space-y-2.5">
+                                    <label
+                                        htmlFor="resumeRecoveryKey"
+                                        className="block text-sm font-medium text-foreground"
+                                    >
+                                        Enter your saved Recovery Key
+                                    </label>
+                                    <input
+                                        id="resumeRecoveryKey"
+                                        type="text"
+                                        autoComplete="off"
+                                        autoCorrect="off"
+                                        autoCapitalize="off"
+                                        spellCheck={false}
+                                        placeholder="Paste your Recovery Key or import your .key file"
+                                        value={resumeKey}
+                                        disabled={submitMutation.isPending}
+                                        onChange={(e) => {
+                                            setResumeKey(e.target.value);
+                                            setResumeFileError(null);
+                                            setSubmitError(null);
+                                        }}
+                                        className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 font-mono text-sm text-foreground placeholder:font-sans placeholder:text-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
+                                    />
+
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        accept=".key,text/plain"
+                                        className="hidden"
+                                        onChange={(e) => void handleImportResumeFile(e)}
+                                    />
+
+                                    <button
+                                        type="button"
+                                        disabled={submitMutation.isPending}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-canvas px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-sidebar disabled:opacity-60"
+                                    >
+                                        <Upload size={14} aria-hidden="true" />
+                                        Import Recovery Key (.key)
+                                    </button>
+
+                                    {resumeFileError && (
+                                        <p
+                                            role="alert"
+                                            className="text-xs text-danger"
+                                        >
+                                            {resumeFileError}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
+                            {submitError && (
+                                <p
+                                    role="alert"
+                                    className="rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs text-danger"
+                                >
+                                    {submitError}
+                                </p>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={!canSubmitResume}
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+                            >
+                                {submitMutation.isPending ? (
+                                    <>
+                                        <Loader2
+                                            size={16}
+                                            className="animate-spin"
+                                            aria-hidden="true"
+                                        />
+                                        Retrying setup...
+                                    </>
+                                ) : (
+                                    <>
+                                        {serverSucceeded
+                                            ? 'Finish Setup'
+                                            : 'Verify & Retry Setup'}
+                                        <ArrowRight size={16} aria-hidden="true" />
+                                    </>
+                                )}
+                            </button>
+                        </form>
                     ) : !recoveryKey ? (
                         <div className="mt-6 space-y-4">
                             <div className="flex gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3.5">
@@ -323,7 +580,7 @@ export default function RecoverySetupPage() {
                                 <p className="text-xs leading-relaxed text-danger">
                                     Your Recovery Key is never sent to Winkk servers. If you
                                     lose it, you will lose access to your encrypted backup and
-                                    we cannot recover it for you.
+                                    account recovery credential.
                                 </p>
                             </div>
 
@@ -410,7 +667,11 @@ export default function RecoverySetupPage() {
                                 >
                                     {downloaded ? (
                                         <>
-                                            <Check size={14} className="text-success" aria-hidden="true" />
+                                            <Check
+                                                size={14}
+                                                className="text-success"
+                                                aria-hidden="true"
+                                            />
                                             Downloaded .key file
                                         </>
                                     ) : (
@@ -442,7 +703,8 @@ export default function RecoverySetupPage() {
                                 <p className="text-xs leading-relaxed text-danger">
                                     Store this .key file in a password manager or offline safe.
                                     Losing it means permanently losing access to your encrypted
-                                    backup. It will not be shown again after setup completes.
+                                    backup and account recovery credential. It will not be shown
+                                    again after setup completes.
                                 </p>
                             </div>
 
@@ -456,7 +718,8 @@ export default function RecoverySetupPage() {
                                 />
                                 <span>
                                     I have saved my Recovery Key somewhere safe and understand
-                                    that losing it means losing access to my encrypted backup.
+                                    that losing it means losing access to my encrypted backup
+                                    and account recovery credential.
                                 </span>
                             </label>
 
@@ -513,8 +776,8 @@ export default function RecoverySetupPage() {
                                     <p>{submitError}</p>
                                     {hasPreparedRequest && !keyAlreadyActive && (
                                         <p className="text-danger/80">
-                                            Retrying will reuse the same Recovery Key and
-                                            encrypted backup payload.
+                                            Retrying will reuse the exact same Recovery Key,
+                                            device backup, and account recovery credential.
                                         </p>
                                     )}
                                 </div>
@@ -546,7 +809,9 @@ export default function RecoverySetupPage() {
                                     ) : (
                                         <>
                                             {hasPreparedRequest
-                                                ? 'Retry Recovery Setup'
+                                                ? serverSucceeded
+                                                    ? 'Finish Setup'
+                                                    : 'Retry Recovery Setup'
                                                 : 'Continue'}
                                             <ArrowRight size={16} aria-hidden="true" />
                                         </>

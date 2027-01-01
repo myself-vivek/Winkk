@@ -1,7 +1,5 @@
 import {getTabId} from "../../features/auth/authBroadcast.ts";
 
-const TAB_ID_KEY = 'winkk-tab-id';
-
 function clamp(value: string, max = 255):string {
     return value.trim().slice(0,max)
 }

@@ -1,4 +1,6 @@
-import {decodeRecoveryKey} from "../../crypto/recovery.ts";
+import { decodeRecoveryKey } from '../../crypto/recovery.ts';
+
+const MAX_RECOVERY_KEY_FILE_BYTES = 1024;
 
 export function buildRecoveryKeyFilename(date: Date = new Date()): string {
     const dateStamp = date.toISOString().slice(0, 10);
@@ -6,7 +8,6 @@ export function buildRecoveryKeyFilename(date: Date = new Date()): string {
 }
 
 export function downloadRecoveryKeyFile(recoveryKey: string): string {
-
     const normalized = recoveryKey.trim();
 
     const decoded = decodeRecoveryKey(normalized);
@@ -33,4 +34,15 @@ export function downloadRecoveryKeyFile(recoveryKey: string): string {
     }
 
     return filename;
+}
+
+export async function readRecoveryKeyFile(file: File): Promise<string> {
+    if (file.size === 0 || file.size > MAX_RECOVERY_KEY_FILE_BYTES) {
+        throw new Error('Selected file is not a valid Winkk Recovery Key file.');
+    }
+
+    const content = (await file.text()).trim();
+    const decoded = decodeRecoveryKey(content);
+    decoded.fill(0);
+    return content;
 }
