@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: postgresDB
+    environment:
+      POSTGRES_DB: e2eeDev
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: 1234567890
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+  valkey:
+    image: valkey/valkey:7-alpine
+    container_name: valkey
+    ports:
+      - "6378:6379"
+    volumes:
+      - valkey_data:/data
+  valkey-admin:
+    image: valkey/valkey-admin:latest
+    container_name: valkey-admin
+    ports:
+      - "8088:8080"
+    environment:
+      DEPLOYMENT_MODE: Web
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_TLS: "false"
+    depends_on:
+      - valkey
+
+
+
+volumes:
+  postgres_data:
+  valkey_data:
