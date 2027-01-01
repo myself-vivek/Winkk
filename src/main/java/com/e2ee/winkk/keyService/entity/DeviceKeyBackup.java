@@ -1,3 +1,7 @@
+/*
+    Stores encrypted private-key backup material for recovery.
+ */
+
 package com.e2ee.winkk.keyService.entity;
 
 import com.e2ee.winkk.common.entity.BaseEntity;

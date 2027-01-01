@@ -1,3 +1,7 @@
+/*
+    Stores the new device's X25519 signed prekey,
+    used for establishing E2EE sessions with that device.
+ */
 package com.e2ee.winkk.keyService.entity;
 
 import com.e2ee.winkk.common.entity.BaseEntity;

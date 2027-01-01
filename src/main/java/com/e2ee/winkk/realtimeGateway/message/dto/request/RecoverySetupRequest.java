@@ -1,5 +1,7 @@
 package com.e2ee.winkk.realtimeGateway.message.dto.request;
 
+import jakarta.validation.Valid;
+import jakarta.validation.Validator;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -33,6 +35,10 @@ public record RecoverySetupRequest(
 
         @NotNull
         @Positive
-        Integer backupVersion
+        Integer backupVersion,
+
+        @NotNull
+        @Valid
+        AccountRecoveryCredentialRequest accountRecoveryCredential
 ) {
 }
